@@ -26,13 +26,13 @@ docker compose up --build -d --wait --wait-timeout 600
 docker compose ps
 ```
 
-`API_DOMAIN`은 `158-180-66-142.sslip.io`처럼 호스트 이름만 넣습니다.
+`API_DOMAIN`은 `api.158.180.66.142.nip.io`처럼 호스트 이름만 넣습니다.
 `CAPSTONE_CORS_ORIGINS`에는 `https://knut-capstone-design-fe-grn6.vercel.app`처럼 프론트의 정확한 origin을 넣습니다.
 여러 주소는 쉼표로 구분합니다. Vercel Preview도 사용하면 필요한 주소만 추가합니다.
-프론트 Vercel 환경변수 `NEXT_PUBLIC_API_BASE_URL`은 `https://158-180-66-142.sslip.io`으로 설정합니다. `/api/v1`은 붙이지 않습니다.
+프론트 Vercel 환경변수 `NEXT_PUBLIC_API_BASE_URL`은 `https://api.158.180.66.142.nip.io`으로 설정합니다. `/api/v1`은 붙이지 않습니다.
 
 ```bash
-curl --fail https://158-180-66-142.sslip.io/api/v1/health
+curl --fail https://api.158.180.66.142.nip.io/api/v1/health
 docker compose logs --tail=100 api proxy
 ```
 
