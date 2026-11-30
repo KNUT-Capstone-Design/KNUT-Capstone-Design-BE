@@ -38,7 +38,9 @@ async def response_headers(request, call_next):
 
 
 app.add_middleware(CORSMiddleware,
-    allow_origins=os.getenv('CAPSTONE_CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(','),
+    allow_origins=[origin.strip().rstrip('/') for origin in os.getenv(
+        'CAPSTONE_CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000'
+    ).split(',') if origin.strip()],
     allow_methods=['GET', 'POST'], allow_headers=['Content-Type'],
     expose_headers=['X-Request-ID', 'Retry-After'])
 

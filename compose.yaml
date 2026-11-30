@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:17.7-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-capstone_auth_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - integrated_postgres_data:/var/lib/postgresql/data
+      - ./capstone_db_setup.sql:/docker-entrypoint-initdb.d/001-capstone.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      CAPSTONE_DB_HOST: db
+      CAPSTONE_DB_PORT: "5432"
+      CAPSTONE_DB_NAME: ${POSTGRES_DB:-capstone_auth_dev}
+      CAPSTONE_DB_USER: ${POSTGRES_USER:-app}
+      CAPSTONE_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      CAPSTONE_CORS_ORIGINS: ${CAPSTONE_CORS_ORIGINS:?set CAPSTONE_CORS_ORIGINS in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Only Caddy can reach the API through the Compose network.
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=10)"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 180s
+
+  proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  # Separate from the old authentication-only postgres_data volume.
+  integrated_postgres_data:
+  caddy_data:
+  caddy_config:
