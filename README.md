@@ -65,3 +65,6 @@ docker compose up --build -d --wait --wait-timeout 600
 ```
 
 도메인·비밀번호는 `.env`로 관리하고 커밋하지 않습니다. DB 스키마 변경은 별도 마이그레이션이 필요합니다.
+
+OCI에서는 공식 CPU 휠이 제공되는 torchvision 0.29.1과 torch 2.15.0을 사용합니다.
+이 패키지 차이는 `server` 브랜치에만 적용하며 원본 AI 모델 파일은 변경하지 않습니다.
