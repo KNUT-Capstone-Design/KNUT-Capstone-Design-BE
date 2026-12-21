@@ -12,6 +12,13 @@ ANALYSIS_ROUTES = {
     ("POST", "/api/v1/analysis/qr"),
     ("POST", "/api/v1/analysis/deepfake"),
 }
+AUTH_ROUTES = {
+    ("POST", "/api/v1/auth/register"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/change-password"),
+}
+EMAIL_SEND_ROUTE = ("POST", "/api/v1/auth/email/send-code")
+EMAIL_VERIFY_ROUTE = ("POST", "/api/v1/auth/email/verify")
 EDUCATION_QUIZ_ROUTES = {
     ("GET", "/api/v1/education/cases"),
     ("GET", "/api/v1/quizzes/current"),
@@ -36,7 +43,13 @@ async def enforce_request_limits(request: Request, call_next):
         and "/" not in case_id
     )
 
-    if route in ANALYSIS_ROUTES:
+    if route == EMAIL_SEND_ROUTE:
+        group, limit = "email_send", 5
+    elif route == EMAIL_VERIFY_ROUTE:
+        group, limit = "email_verify", 20
+    elif route in AUTH_ROUTES:
+        group, limit = "auth", 20
+    elif route in ANALYSIS_ROUTES:
         group, limit = "analysis", 20
     elif route in EDUCATION_QUIZ_ROUTES or is_case_detail:
         group, limit = "education_quiz", 60

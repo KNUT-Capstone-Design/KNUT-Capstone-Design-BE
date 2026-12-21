@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app):
+    try:
+        await run_in_threadpool(auth.initialize_schema)
+    except (psycopg.Error, KeyError):
+        logger.exception('Authentication session schema could not be prepared')
     await run_in_threadpool(detector.load)
     yield
 
@@ -38,14 +42,14 @@ async def response_headers(request, call_next):
 
 
 app.add_middleware(CORSMiddleware,
-    allow_origins=[origin.strip().rstrip('/') for origin in os.getenv(
-        'CAPSTONE_CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000'
-    ).split(',') if origin.strip()],
+    allow_origins=os.getenv('CAPSTONE_CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(','),
     allow_methods=['GET', 'POST'], allow_headers=['Content-Type'],
     expose_headers=['X-Request-ID', 'Retry-After'])
 
-for router in (analysis.router, auth.router, education.router, quiz.router):
-    app.include_router(router)
+app.include_router(auth.router)
+app.include_router(education.router)
+for router in (analysis.router, quiz.router):
+    app.include_router(router, dependencies=[Depends(auth.require_user)])
 
 
 @app.exception_handler(analysis.InputError)
@@ -89,6 +93,8 @@ def health():
         with connect_auth_db() as connection:
             ready = connection.execute("""SELECT
                 to_regclass('public.users') IS NOT NULL
+                AND to_regclass('public.auth_sessions') IS NOT NULL
+                AND to_regclass('public.email_verifications') IS NOT NULL
                 AND to_regclass('public.education_cases') IS NOT NULL
                 AND to_regclass('public.quiz_sets') IS NOT NULL
                 AND to_regclass('public.quiz_questions') IS NOT NULL

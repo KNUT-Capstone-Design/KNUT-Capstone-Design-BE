@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 from typing import Literal
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
+from routers.auth import require_user
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 import psycopg
@@ -89,7 +90,7 @@ def list_education_cases(
     )
 
 
-@router.get("/api/v1/education/cases/{id}")
+@router.get("/api/v1/education/cases/{id}", dependencies=[Depends(require_user)])
 def get_education_case(id: str):
     request_id = str(uuid4())
     headers = {"X-Request-ID": request_id}

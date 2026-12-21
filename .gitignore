@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+mail-settings.local.json
 *.db
 *.egg-info/
 .DS_Store

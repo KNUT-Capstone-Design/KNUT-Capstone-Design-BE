@@ -3,6 +3,27 @@
 이 브랜치만 OCI 배포 설정을 관리합니다. `main`은 통합본 코드를 유지합니다.
 FastAPI `main:app`, PostgreSQL, CPU AI 모델 3개, Caddy HTTPS 프록시를 실행합니다.
 
+## 로컬 실행
+
+Python 3.12와 PostgreSQL이 필요합니다. 다른 운영체제에서 받은 `.venv`는 재사용하지 말고 새로 만듭니다.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+createdb capstone_auth_dev
+psql -d capstone_auth_dev -f capstone_db_setup.sql
+export CAPSTONE_DB_PASSWORD='로컬 PostgreSQL 비밀번호'
+python run.py
+```
+
+첫 실행 시 `migrations/`의 인증 세션·이메일 인증 스키마가 자동 적용됩니다. 회원가입 인증메일을 실제로
+발송하려면 `python configure_mail.py`를 실행해 Gmail 앱 비밀번호를 설정합니다. 생성되는
+`mail-settings.local.json`은 비밀정보이므로 Git과 제출 ZIP에 포함하지 않습니다.
+
+API는 기본적으로 `http://127.0.0.1:8000`에서 실행되며 상태는
+`http://127.0.0.1:8000/api/v1/health`에서 확인합니다.
+
 ## OCI 준비
 
 - Docker Engine + Compose 플러그인, Git LFS를 설치합니다.

@@ -2,6 +2,7 @@
 .venv
 .env
 .env.*
+mail-settings.local.json
 __pycache__
 *.py[cod]
 .pytest_cache
